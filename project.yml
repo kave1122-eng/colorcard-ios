@@ -1,0 +1,21 @@
+name: ColorCardCapture
+options:
+  deploymentTarget:
+    iOS: "15.0"
+  groupSortPosition: top
+
+targets:
+  ColorCardCapture:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - ColorCardCapture
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.daiya.colorcard.capture
+      PRODUCT_NAME: ColorCardCapture
+      DISPLAY_NAME: 色卡自动拍摄
+      SWIFT_VERSION: "5.6"
+      INFOPLIST_FILE: ColorCardCapture/Info.plist
+      CODE_SIGN_STYLE: Automatic
+      TARGETED_DEVICE_FAMILY: "1,2"

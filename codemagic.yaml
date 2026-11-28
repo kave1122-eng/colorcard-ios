@@ -1,0 +1,45 @@
+# Codemagic 云编译配置 —— 免 Mac 生成 unsigned IPA
+# 用法：Codemagic 网页连上 Git 仓库（GitHub/GitLab/Bitbucket 均可）后，
+#       自动检测到本文件即可用；免费账户每月 500 分钟 macOS 额度。
+workflows:
+  ios-unsigned-ipa:
+    name: Build ColorCardCapture unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      vars:
+        XCODE_PROJECT: ColorCardCapture.xcodeproj
+        XCODE_SCHEME: ColorCardCapture
+    scripts:
+      # project.yml 在仓库根目录，xcodegen 必须在根目录运行（子目录没有 spec 文件）
+      - name: Install XcodeGen
+        script: brew install xcodegen
+
+      - name: Generate Xcode project from project.yml
+        script: xcodegen generate --spec project.yml
+
+      - name: Build unsigned app (no code signing)
+        script: |
+          xcodebuild \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            clean build
+
+      - name: Package app into unsigned IPA
+        script: |
+          set -e
+          mkdir -p Payload
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" -type d | head -1)
+          if [ -z "$APP" ]; then echo "ERROR: .app not found"; exit 1; fi
+          cp -R "$APP" Payload/
+          zip -r ColorCardCapture-unsigned.ipa Payload
+          echo "IPA created: $(pwd)/ColorCardCapture-unsigned.ipa"
+    artifacts:
+      - ColorCardCapture-unsigned.ipa
+      - build/Build/Products/Release-iphoneos/*.app/**/*
