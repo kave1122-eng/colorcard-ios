@@ -83,9 +83,10 @@ enum CardCropper {
         // 采样坐标映射回原图（CGImage 左下原点，与采样上下文一致）
         let rx0 = CGFloat(x0 + cx0) / CGFloat(sw) * CGFloat(w)
         let rx1 = CGFloat(x0 + cx1) / CGFloat(sw) * CGFloat(w)
-        let ry0 = CGFloat(y0 + ry0) / CGFloat(sh) * CGFloat(h)
-        let ry1 = CGFloat(y0 + ry1) / CGFloat(sh) * CGFloat(h)
-        let rect = CGRect(x: rx0, y: ry0, width: rx1 - rx0, height: ry1 - ry0)
+        // 改名避免与 guard let 解构出的 ry0/ry1 (Int) 冲突 —— Swift 不允许同作用域重复声明
+        let outY0 = CGFloat(y0 + ry0) / CGFloat(sh) * CGFloat(h)
+        let outY1 = CGFloat(y0 + ry1) / CGFloat(sh) * CGFloat(h)
+        let rect = CGRect(x: rx0, y: outY0, width: rx1 - rx0, height: outY1 - outY0)
 
         guard let cropped = cg.cropping(to: rect) else { return image }
         return UIImage(cgImage: cropped, scale: image.scale, orientation: image.imageOrientation)

@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreImage
+import ImageIO
 import Foundation
 import UIKit
 import Vision
@@ -38,7 +39,9 @@ enum VisionTextRecognizer {
 
     /// 识别视频帧中的文字（自动检测用）。
     static func recognize(sampleBuffer: CMSampleBuffer) -> String {
-        guard let image = CIImage(sampleBuffer: sampleBuffer) else { return "" }
+        // CIImage 没有 sampleBuffer 初始化器，必须先从 sampleBuffer 取出 CVImageBuffer
+        guard let pixelBuffer = CMSampleBufferGetImageBuffer(sampleBuffer) else { return "" }
+        let image = CIImage(cvPixelBuffer: pixelBuffer)
         return recognize(ciImage: image)
     }
 
@@ -53,7 +56,8 @@ enum VisionTextRecognizer {
         var bestText = ""
         var bestScore = 0
 
-        let orientations: [CIImage.Orientation] = [.up, .right, .down, .left]
+        // CIImage.Orientation 不存在；Vision 的 oriented(_:) 接受 CGImagePropertyOrientation
+        let orientations: [CGImagePropertyOrientation] = [.up, .right, .down, .left]
         for orientation in orientations {
             let oriented = image.oriented(orientation)
             let request = VNRecognizeTextRequest()

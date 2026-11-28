@@ -29,7 +29,8 @@ enum ImageQuality {
 
         let width = CVPixelBufferGetWidth(pixelBuffer)
         let height = CVPixelBufferGetHeight(pixelBuffer)
-        let stride = CVPixelBufferGetBytesPerRow(pixelBuffer)
+        // 不能叫 stride：会遮蔽系统 stride(from:to:by:) 函数，导致下面 for 循环编译失败
+        let bytesPerRow = CVPixelBufferGetBytesPerRow(pixelBuffer)
         let pointer = baseAddress.assumingMemoryBound(to: UInt8.self)
 
         var luminances: [Float] = []
@@ -40,7 +41,7 @@ enum ImageQuality {
         for y in stride(from: 0, to: height, by: step) {
             var previousLuma: Float?
             for x in stride(from: 0, to: width, by: step) {
-                let offset = y * stride + x * 4
+                let offset = y * bytesPerRow + x * 4
                 let blue = Float(pointer[offset])
                 let green = Float(pointer[offset + 1])
                 let red = Float(pointer[offset + 2])
