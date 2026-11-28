@@ -34,6 +34,28 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             clean build
 
+      - name: Fill required Info.plist keys
+        run: |
+          set -e
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" -type d | head -1)
+          PLIST="$APP/Info.plist"
+          # CODE_SIGNING_ALLOWED=NO 时 xcodebuild 不会把 $(PRODUCT_BUNDLE_IDENTIFIER) 等变量展开，
+          # 导致 IPA 缺少必备字段、Sideloadly 无法签名。这里显式补齐。
+          for kv in \
+            "CFBundleIdentifier com.daiya.colorcard.capture" \
+            "CFBundleVersion 2" \
+            "CFBundleShortVersionString 1.0" \
+            "CFBundleExecutable ColorCardCapture" \
+            "CFBundleName ColorCardCapture" \
+            "CFBundleDisplayName ColorCardCapture"; do
+            key=$(echo "$kv" | cut -d' ' -f1)
+            val=$(echo "$kv" | cut -d' ' -f2)
+            /usr/libexec/PlistBuddy -c "Delete :$key" "$PLIST" 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c "Add :$key string $val" "$PLIST"
+          done
+          echo "=== filled Info.plist ==="
+          /usr/libexec/PlistBuddy -c "Print" "$PLIST" | head -25
+
       - name: Package unsigned IPA
         run: |
           set -e
